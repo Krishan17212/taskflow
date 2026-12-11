@@ -1,7 +1,6 @@
+import { redirect } from "next/navigation";
+
+// The proxy already sends "/" to the board, this is a fallback
 export default function Home() {
-  return (
-    <main className="flex min-h-dvh items-center justify-center">
-      <h1 className="text-2xl font-semibold">Taskflow</h1>
-    </main>
-  );
+  redirect("/board");
 }
