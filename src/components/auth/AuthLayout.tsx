@@ -1,7 +1,15 @@
 import { Suspense } from "react";
+import { GripVertical, ShieldCheck, Smartphone } from "lucide-react";
 import Logo from "@/components/layout/Logo";
 import ThemeToggle from "@/components/layout/ThemeToggle";
 import Hero from "./Hero";
+import Showcase from "./Showcase";
+
+const points = [
+  { name: "Drag and drop", icon: GripVertical },
+  { name: "Works on phone", icon: Smartphone },
+  { name: "Private to you", icon: ShieldCheck },
+];
 
 const FormSkeleton = () => {
   return (
@@ -28,6 +36,22 @@ const AuthLayout = ({ children }: { children: React.ReactNode }) => {
         </div>
 
         <Hero />
+
+        <div className="hidden pr-6 lg:block">
+          <Showcase />
+        </div>
+
+        <ul className="hidden flex-wrap gap-3 lg:flex">
+          {points.map((item) => (
+            <li
+              key={item.name}
+              className="flex items-center gap-2 rounded-full px-3.5 py-2 text-[12.5px] font-semibold text-muted-foreground neu-sm"
+            >
+              <item.icon className="size-3.5 text-primary" aria-hidden />
+              {item.name}
+            </li>
+          ))}
+        </ul>
       </section>
 
       {/* Clerk form */}
