@@ -3,7 +3,9 @@
 import { auth } from "@clerk/nextjs/server";
 import { prisma } from "./prisma";
 import type { ActionResult, TaskWithChecklist } from "./types";
+import type { ChecklistItem } from "@/generated/prisma/client";
 import {
+  checklistSchema,
   moveSchema,
   taskSchema,
   updateTaskSchema,
@@ -140,4 +142,69 @@ const deleteTask = async (id: string): Promise<ActionResult> => {
   }
 };
 
-export { createTask, updateTask, moveTask, deleteTask };
+// Checklist
+const addChecklistItem = async (
+  taskId: string,
+  text: string,
+): Promise<ActionResult<ChecklistItem>> => {
+  try {
+    const userId = await getUserId();
+    const parsed = checklistSchema.safeParse({ taskId, text });
+    if (!parsed.success) {
+      return { success: false, message: parsed.error.issues[0].message };
+    }
+    await findOwnTask(taskId, userId);
+
+    const count = await prisma.checklistItem.count({ where: { taskId } });
+    const item = await prisma.checklistItem.create({
+      data: { taskId, text: parsed.data.text, position: count },
+    });
+
+    return { success: true, data: item };
+  } catch (error: any) {
+    return { success: false, message: error?.message || "Couldn't add item" };
+  }
+};
+
+const toggleChecklistItem = async (
+  id: string,
+  done: boolean,
+): Promise<ActionResult> => {
+  try {
+    const userId = await getUserId();
+    const item = await prisma.checklistItem.findFirst({
+      where: { id, task: { userId } },
+    });
+    if (!item) return { success: false, message: "Item not found" };
+
+    await prisma.checklistItem.update({ where: { id }, data: { done } });
+    return { success: true, data: undefined };
+  } catch (error: any) {
+    return { success: false, message: error?.message || "Couldn't update item" };
+  }
+};
+
+const deleteChecklistItem = async (id: string): Promise<ActionResult> => {
+  try {
+    const userId = await getUserId();
+    const item = await prisma.checklistItem.findFirst({
+      where: { id, task: { userId } },
+    });
+    if (!item) return { success: false, message: "Item not found" };
+
+    await prisma.checklistItem.delete({ where: { id } });
+    return { success: true, data: undefined };
+  } catch (error: any) {
+    return { success: false, message: error?.message || "Couldn't delete item" };
+  }
+};
+
+export {
+  createTask,
+  updateTask,
+  moveTask,
+  deleteTask,
+  addChecklistItem,
+  toggleChecklistItem,
+  deleteChecklistItem,
+};
