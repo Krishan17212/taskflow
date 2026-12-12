@@ -4,6 +4,7 @@ import { auth } from "@clerk/nextjs/server";
 import { prisma } from "./prisma";
 import type { ActionResult, TaskWithChecklist } from "./types";
 import {
+  moveSchema,
   taskSchema,
   updateTaskSchema,
   type TaskInput,
@@ -94,6 +95,39 @@ const updateTask = async (
   }
 };
 
+// Drag and drop
+const moveTask = async (
+  id: string,
+  status: string,
+  position: number,
+): Promise<ActionResult> => {
+  try {
+    const userId = await getUserId();
+    const parsed = moveSchema.safeParse({ id, status, position });
+    if (!parsed.success) {
+      return { success: false, message: "Invalid move" };
+    }
+
+    const old = await findOwnTask(id, userId);
+    const statusChanged = old.status !== parsed.data.status;
+
+    await prisma.task.update({
+      where: { id },
+      data: {
+        status: parsed.data.status,
+        position: parsed.data.position,
+        ...(statusChanged && {
+          completedAt: parsed.data.status === "COMPLETED" ? new Date() : null,
+        }),
+      },
+    });
+
+    return { success: true, data: undefined };
+  } catch (error: any) {
+    return { success: false, message: error?.message || "Couldn't move task" };
+  }
+};
+
 // Delete task
 const deleteTask = async (id: string): Promise<ActionResult> => {
   try {
@@ -106,4 +140,4 @@ const deleteTask = async (id: string): Promise<ActionResult> => {
   }
 };
 
-export { createTask, updateTask, deleteTask };
+export { createTask, updateTask, moveTask, deleteTask };
