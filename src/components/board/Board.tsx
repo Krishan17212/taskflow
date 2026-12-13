@@ -21,6 +21,7 @@ import { columns } from "@/lib/constants";
 import type { TaskWithChecklist } from "@/lib/types";
 import type { Status } from "@/generated/prisma/browser";
 import Column from "./Column";
+import Stats from "./Stats";
 import { CardBody } from "./TaskCard";
 
 type BoardProps = {
@@ -169,31 +170,35 @@ const Board = ({ initialTasks }: BoardProps) => {
     <main className="board_main min-h-dvh px-4 py-6 sm:px-6">
       <h1 className="mb-4 text-xl font-bold">Your tasks</h1>
 
-      {/* Columns */}
-      <DndContext
-        sensors={sensors}
-        collisionDetection={closestCorners}
-        onDragStart={handleDragStart}
-        onDragOver={handleDragOver}
-        onDragEnd={handleDragEnd}
-        onDragCancel={handleDragCancel}
-      >
-        <div className="flex snap-x gap-5 overflow-x-auto pb-4">
-          {columns.map((column) => (
-            <Column
-              key={column.id}
-              {...column}
-              tasks={tasks.filter((task) => task.status === column.id)}
-              onOpen={() => {}}
-              onAdd={() => {}}
-            />
-          ))}
-        </div>
+      <div className="flex flex-col gap-6">
+        <Stats tasks={tasks} />
 
-        <DragOverlay dropAnimation={{ duration: 200 }}>
-          {activeTask && <CardBody task={activeTask} overlay />}
-        </DragOverlay>
-      </DndContext>
+        {/* Columns */}
+        <DndContext
+          sensors={sensors}
+          collisionDetection={closestCorners}
+          onDragStart={handleDragStart}
+          onDragOver={handleDragOver}
+          onDragEnd={handleDragEnd}
+          onDragCancel={handleDragCancel}
+        >
+          <div className="flex snap-x gap-5 overflow-x-auto pb-4">
+            {columns.map((column) => (
+              <Column
+                key={column.id}
+                {...column}
+                tasks={tasks.filter((task) => task.status === column.id)}
+                onOpen={() => {}}
+                onAdd={() => {}}
+              />
+            ))}
+          </div>
+
+          <DragOverlay dropAnimation={{ duration: 200 }}>
+            {activeTask && <CardBody task={activeTask} overlay />}
+          </DragOverlay>
+        </DndContext>
+      </div>
     </main>
   );
 };
