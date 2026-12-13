@@ -1,6 +1,12 @@
 "use client";
 
+import { useDroppable } from "@dnd-kit/core";
+import {
+  SortableContext,
+  verticalListSortingStrategy,
+} from "@dnd-kit/sortable";
 import { Plus } from "lucide-react";
+import { cn } from "@/lib/utils";
 import type { Status } from "@/generated/prisma/browser";
 import type { TaskWithChecklist } from "@/lib/types";
 import TaskCard from "./TaskCard";
@@ -15,6 +21,8 @@ type ColumnProps = {
 };
 
 const Column = ({ id, name, color, tasks, onOpen, onAdd }: ColumnProps) => {
+  const { setNodeRef, isOver } = useDroppable({ id });
+
   return (
     <section
       aria-label={name}
@@ -37,14 +45,25 @@ const Column = ({ id, name, color, tasks, onOpen, onAdd }: ColumnProps) => {
       </div>
 
       {/* Cards */}
-      <div className="flex min-h-40 flex-1 flex-col gap-3 rounded-[22px] p-3 neu-inset">
-        {tasks.map((task) => (
-          <TaskCard key={task.id} task={task} onOpen={onOpen} />
-        ))}
+      <div
+        ref={setNodeRef}
+        className={cn(
+          "flex min-h-40 flex-1 flex-col gap-3 rounded-[22px] p-3 transition-colors neu-inset",
+          isOver && "bg-primary/5",
+        )}
+      >
+        <SortableContext
+          items={tasks.map((task) => task.id)}
+          strategy={verticalListSortingStrategy}
+        >
+          {tasks.map((task) => (
+            <TaskCard key={task.id} task={task} onOpen={onOpen} />
+          ))}
+        </SortableContext>
 
         {tasks.length === 0 && (
           <p className="grid flex-1 place-items-center py-6 text-center text-[12.5px] text-muted-foreground">
-            No tasks yet
+            Drop a card here
           </p>
         )}
       </div>

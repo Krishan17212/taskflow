@@ -1,5 +1,7 @@
 "use client";
 
+import { useSortable } from "@dnd-kit/sortable";
+import { CSS } from "@dnd-kit/utilities";
 import { motion } from "motion/react";
 import { Calendar, CheckSquare, Check } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -9,8 +11,7 @@ import type { TaskWithChecklist } from "@/lib/types";
 
 const priorityStyle = {
   HIGH: "text-[#c0302d] bg-[#d4413e]/12 dark:text-[#f8a5a3] dark:bg-[#f08a87]/15",
-  MEDIUM:
-    "text-[#9a6206] bg-[#c27c0e]/12 dark:text-[#f5c46e] dark:bg-[#f5b84a]/15",
+  MEDIUM: "text-[#9a6206] bg-[#c27c0e]/12 dark:text-[#f5c46e] dark:bg-[#f5b84a]/15",
   LOW: "text-[#17804f] bg-[#1f9d63]/12 dark:text-[#6fe0b0] dark:bg-[#4fd39b]/15",
 };
 
@@ -113,19 +114,48 @@ export const CardBody = ({ task, overlay }: CardProps) => {
 };
 
 const TaskCard = ({ task, onOpen }: CardProps) => {
+  const {
+    setNodeRef,
+    attributes,
+    listeners,
+    transform,
+    transition,
+    isDragging,
+  } = useSortable({ id: task.id, data: { status: task.status } });
+
+  // Space picks the card up with the keyboard, Enter opens it
+  const handleKeyDown = (e: React.KeyboardEvent<HTMLDivElement>) => {
+    if (e.key === "Enter") {
+      e.preventDefault();
+      onOpen?.(task.id);
+      return;
+    }
+    listeners?.onKeyDown?.(e);
+  };
+
   return (
-    <motion.button
-      type="button"
+    <div
+      ref={setNodeRef}
+      style={{ transform: CSS.Translate.toString(transform), transition }}
+      {...attributes}
+      {...listeners}
+      onKeyDown={handleKeyDown}
       onClick={() => onOpen?.(task.id)}
       aria-label={`${task.title}, open details`}
-      initial={{ opacity: 0, y: 8 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.25 }}
-      whileHover={{ y: -2 }}
-      className="block w-full rounded-2xl outline-none focus-visible:ring-2 focus-visible:ring-ring"
+      className={cn(
+        "touch-manipulation rounded-2xl outline-none focus-visible:ring-2 focus-visible:ring-ring",
+        isDragging && "opacity-40",
+      )}
     >
-      <CardBody task={task} />
-    </motion.button>
+      <motion.div
+        initial={{ opacity: 0, y: 8 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.25 }}
+        whileHover={{ y: -2 }}
+      >
+        <CardBody task={task} />
+      </motion.div>
+    </div>
   );
 };
 
