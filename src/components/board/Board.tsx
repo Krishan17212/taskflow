@@ -15,7 +15,7 @@ import {
   type DragOverEvent,
   type DragStartEvent,
 } from "@dnd-kit/core";
-import { sortableKeyboardCoordinates } from "@dnd-kit/sortable";
+import { arrayMove, sortableKeyboardCoordinates } from "@dnd-kit/sortable";
 import { moveTask } from "@/lib/actions";
 import { columns } from "@/lib/constants";
 import type { TaskWithChecklist } from "@/lib/types";
@@ -59,6 +59,19 @@ const Board = ({ initialTasks }: BoardProps) => {
     return list.find((task) => task.id === id)?.status;
   };
 
+  // Halfway between the cards above and below it
+  const positionFor = (id: string, list: TaskWithChecklist[]) => {
+    const task = list.find((item) => item.id === id)!;
+    const column = list.filter((item) => item.status === task.status);
+    const index = column.findIndex((item) => item.id === id);
+    const before = column[index - 1]?.position;
+    const after = column[index + 1]?.position;
+    if (before === undefined && after === undefined) return 1000;
+    if (before === undefined) return after! - 1000;
+    if (after === undefined) return before + 1000;
+    return (before + after) / 2;
+  };
+
   // Drag and drop
   const handleDragStart = ({ active }: DragStartEvent) => {
     dragStart.current = tasks;
@@ -75,9 +88,17 @@ const Board = ({ initialTasks }: BoardProps) => {
       const to = statusOf(overId, prev);
       if (!from || !to || from === to) return prev;
 
-      // Moved into another column: change status and put it at the end
-      const moved = { ...prev.find((task) => task.id === id)!, status: to };
-      return [...prev.filter((task) => task.id !== id), moved];
+      // Moved into another column: change status and slot it in place
+      const oldIndex = prev.findIndex((task) => task.id === id);
+      const moved = { ...prev[oldIndex], status: to };
+      const rest = prev.filter((task) => task.id !== id);
+      let newIndex = rest.findIndex((task) => task.id === overId);
+      if (newIndex === -1) {
+        const lastInColumn = rest.findLastIndex((task) => task.status === to);
+        newIndex = lastInColumn === -1 ? rest.length : lastInColumn + 1;
+      }
+      rest.splice(newIndex, 0, moved);
+      return rest;
     });
   };
 
@@ -89,27 +110,43 @@ const Board = ({ initialTasks }: BoardProps) => {
     }
 
     const id = String(active.id);
+    const overId = String(over.id);
+
+    // Reorder inside the same column
+    let list = tasks;
+    const oldIndex = list.findIndex((task) => task.id === id);
+    const overIndex = list.findIndex((task) => task.id === overId);
+    if (overIndex !== -1 && oldIndex !== overIndex) {
+      list = arrayMove(list, oldIndex, overIndex);
+    }
+
     const before = dragStart.current.find((task) => task.id === id)!;
-    const status = tasks.find((task) => task.id === id)!.status;
-    if (before.status === status) return;
+    const status = list.find((task) => task.id === id)!.status;
+    const sameSpot =
+      before.status === status &&
+      dragStart.current.findIndex((task) => task.id === id) ===
+        list.findIndex((task) => task.id === id);
+    if (sameSpot) {
+      setTasks(list);
+      return;
+    }
 
-    // Last in the new column
-    const last = tasks
-      .filter((task) => task.status === status && task.id !== id)
-      .reduce((max, task) => Math.max(max, task.position), 0);
-    const position = last + 1000;
-
-    setTasks((prev) =>
-      prev.map((task) =>
-        task.id === id
-          ? {
-              ...task,
-              position,
-              completedAt: status === "COMPLETED" ? new Date() : null,
-            }
-          : task,
-      ),
+    const position = positionFor(id, list);
+    const statusChanged = before.status !== status;
+    list = list.map((task) =>
+      task.id === id
+        ? {
+            ...task,
+            position,
+            completedAt: statusChanged
+              ? status === "COMPLETED"
+                ? new Date()
+                : null
+              : task.completedAt,
+          }
+        : task,
     );
+    setTasks(list);
 
     const res = await moveTask(id, status, position);
     if (!res.success) {
@@ -117,8 +154,10 @@ const Board = ({ initialTasks }: BoardProps) => {
       toast.error(res.message);
       return;
     }
-    const name = columns.find((col) => col.id === status)?.name;
-    toast.success(`Moved to ${name}`);
+    if (statusChanged) {
+      const name = columns.find((col) => col.id === status)?.name;
+      toast.success(`Moved to ${name}`);
+    }
   };
 
   const handleDragCancel = () => {
