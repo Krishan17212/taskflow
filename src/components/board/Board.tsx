@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 import {
   DndContext,
@@ -18,8 +18,10 @@ import {
 import { arrayMove, sortableKeyboardCoordinates } from "@dnd-kit/sortable";
 import { moveTask } from "@/lib/actions";
 import { columns } from "@/lib/constants";
+import { isToday } from "@/lib/date";
 import type { TaskWithChecklist } from "@/lib/types";
 import type { Status } from "@/generated/prisma/browser";
+import Sidebar, { type View } from "@/components/layout/Sidebar";
 import Column from "./Column";
 import Stats from "./Stats";
 import { CardBody } from "./TaskCard";
@@ -33,6 +35,7 @@ const statusIds = columns.map((col) => col.id) as string[];
 const Board = ({ initialTasks }: BoardProps) => {
   const [tasks, setTasks] = useState(initialTasks);
   const [activeId, setActiveId] = useState<string | null>(null);
+  const [view, setView] = useState<View>("board");
 
   // Board before the drag started, to undo a failed or cancelled move
   const dragStart = useRef<TaskWithChecklist[]>([]);
@@ -52,6 +55,22 @@ const Board = ({ initialTasks }: BoardProps) => {
       },
     }),
   );
+
+  const visible = useMemo(() => {
+    return tasks.filter((task) => {
+      if (view === "today") return isToday(task.dueDate);
+      if (view === "high") return task.priority === "HIGH";
+      if (view === "completed") return task.status === "COMPLETED";
+      return true;
+    });
+  }, [tasks, view]);
+
+  const counts = {
+    board: tasks.length,
+    today: tasks.filter((task) => isToday(task.dueDate)).length,
+    high: tasks.filter((task) => task.priority === "HIGH").length,
+    completed: tasks.filter((task) => task.status === "COMPLETED").length,
+  };
 
   const activeTask = tasks.find((task) => task.id === activeId) ?? null;
 
@@ -167,39 +186,46 @@ const Board = ({ initialTasks }: BoardProps) => {
   };
 
   return (
-    <main className="board_main min-h-dvh px-4 py-6 sm:px-6">
-      <h1 className="mb-4 text-xl font-bold">Your tasks</h1>
+    <div className="board_main flex min-h-dvh">
+      {/* Sidebar */}
+      <aside className="sticky top-0 hidden h-dvh w-20 shrink-0 lg:block 2xl:w-64">
+        <Sidebar rail view={view} counts={counts} onView={setView} />
+      </aside>
 
-      <div className="flex flex-col gap-6">
-        <Stats tasks={tasks} />
+      <main className="board_content min-w-0 flex-1 px-4 py-6 sm:px-6">
+        <h1 className="mb-4 text-xl font-bold">Your tasks</h1>
 
-        {/* Columns */}
-        <DndContext
-          sensors={sensors}
-          collisionDetection={closestCorners}
-          onDragStart={handleDragStart}
-          onDragOver={handleDragOver}
-          onDragEnd={handleDragEnd}
-          onDragCancel={handleDragCancel}
-        >
-          <div className="flex snap-x gap-5 overflow-x-auto pb-4">
-            {columns.map((column) => (
-              <Column
-                key={column.id}
-                {...column}
-                tasks={tasks.filter((task) => task.status === column.id)}
-                onOpen={() => {}}
-                onAdd={() => {}}
-              />
-            ))}
-          </div>
+        <div className="flex flex-col gap-6">
+          <Stats tasks={tasks} />
 
-          <DragOverlay dropAnimation={{ duration: 200 }}>
-            {activeTask && <CardBody task={activeTask} overlay />}
-          </DragOverlay>
-        </DndContext>
-      </div>
-    </main>
+          {/* Columns */}
+          <DndContext
+            sensors={sensors}
+            collisionDetection={closestCorners}
+            onDragStart={handleDragStart}
+            onDragOver={handleDragOver}
+            onDragEnd={handleDragEnd}
+            onDragCancel={handleDragCancel}
+          >
+            <div className="flex snap-x gap-5 overflow-x-auto pb-4">
+              {columns.map((column) => (
+                <Column
+                  key={column.id}
+                  {...column}
+                  tasks={visible.filter((task) => task.status === column.id)}
+                  onOpen={() => {}}
+                  onAdd={() => {}}
+                />
+              ))}
+            </div>
+
+            <DragOverlay dropAnimation={{ duration: 200 }}>
+              {activeTask && <CardBody task={activeTask} overlay />}
+            </DragOverlay>
+          </DndContext>
+        </div>
+      </main>
+    </div>
   );
 };
 
