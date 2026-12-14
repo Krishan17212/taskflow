@@ -36,6 +36,7 @@ const Board = ({ initialTasks }: BoardProps) => {
   const [tasks, setTasks] = useState(initialTasks);
   const [activeId, setActiveId] = useState<string | null>(null);
   const [view, setView] = useState<View>("board");
+  const [label, setLabel] = useState<string | null>(null);
 
   // Board before the drag started, to undo a failed or cancelled move
   const dragStart = useRef<TaskWithChecklist[]>([]);
@@ -58,12 +59,13 @@ const Board = ({ initialTasks }: BoardProps) => {
 
   const visible = useMemo(() => {
     return tasks.filter((task) => {
+      if (label && task.label !== label) return false;
       if (view === "today") return isToday(task.dueDate);
       if (view === "high") return task.priority === "HIGH";
       if (view === "completed") return task.status === "COMPLETED";
       return true;
     });
-  }, [tasks, view]);
+  }, [tasks, view, label]);
 
   const counts = {
     board: tasks.length,
@@ -71,6 +73,12 @@ const Board = ({ initialTasks }: BoardProps) => {
     high: tasks.filter((task) => task.priority === "HIGH").length,
     completed: tasks.filter((task) => task.status === "COMPLETED").length,
   };
+
+  const labelCounts: Record<string, number> = {};
+  tasks.forEach((task) => {
+    if (task.label)
+      labelCounts[task.label] = (labelCounts[task.label] ?? 0) + 1;
+  });
 
   const activeTask = tasks.find((task) => task.id === activeId) ?? null;
 
@@ -189,7 +197,15 @@ const Board = ({ initialTasks }: BoardProps) => {
     <div className="board_main flex min-h-dvh">
       {/* Sidebar */}
       <aside className="sticky top-0 hidden h-dvh w-20 shrink-0 lg:block 2xl:w-64">
-        <Sidebar rail view={view} counts={counts} onView={setView} />
+        <Sidebar
+          rail
+          view={view}
+          label={label}
+          counts={counts}
+          labelCounts={labelCounts}
+          onView={setView}
+          onLabel={setLabel}
+        />
       </aside>
 
       <main className="board_content min-w-0 flex-1 px-4 py-6 sm:px-6">

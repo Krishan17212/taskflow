@@ -3,14 +3,18 @@
 import { UserButton, useUser } from "@clerk/nextjs";
 import { CalendarClock, CheckCircle2, Flame, LayoutGrid } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { labels } from "@/lib/constants";
 import Logo from "./Logo";
 
 export type View = "board" | "today" | "high" | "completed";
 
 type SidebarProps = {
   view: View;
+  label: string | null;
   counts: Record<View, number>;
+  labelCounts: Record<string, number>;
   onView: (view: View) => void;
+  onLabel: (label: string | null) => void;
   rail?: boolean;
 };
 
@@ -21,7 +25,15 @@ const navLinks: { id: View; name: string; icon: typeof LayoutGrid }[] = [
   { id: "completed", name: "Completed", icon: CheckCircle2 },
 ];
 
-const Sidebar = ({ view, counts, onView, rail }: SidebarProps) => {
+const Sidebar = ({
+  view,
+  label,
+  counts,
+  labelCounts,
+  onView,
+  onLabel,
+  rail,
+}: SidebarProps) => {
   const { user } = useUser();
 
   // Rail mode: icons only below 2xl, full sidebar on wide screens
@@ -60,6 +72,43 @@ const Sidebar = ({ view, counts, onView, rail }: SidebarProps) => {
           </button>
         ))}
       </nav>
+
+      {/* Labels */}
+      <div>
+        <p
+          className={cn(
+            "mb-2 px-3 text-[11px] font-bold tracking-widest text-muted-foreground uppercase",
+            text,
+          )}
+        >
+          Labels
+        </p>
+        <div className="flex flex-col gap-0.5">
+          {labels.map((item) => (
+            <button
+              key={item.name}
+              onClick={() => onLabel(label === item.name ? null : item.name)}
+              aria-pressed={label === item.name}
+              aria-label={rail ? item.name : undefined}
+              title={rail ? item.name : undefined}
+              className={cn(
+                "flex items-center gap-3 rounded-xl px-3 py-2 text-[13.5px] font-medium text-muted-foreground transition hover:text-foreground",
+                row,
+                label === item.name && "text-foreground neu-inset",
+              )}
+            >
+              <span
+                className="size-2.5 shrink-0 rounded-full"
+                style={{ background: item.color }}
+              />
+              <span className={text}>{item.name}</span>
+              <span className={cn("ml-auto text-[12px] tabular-nums", text)}>
+                {labelCounts[item.name] ?? 0}
+              </span>
+            </button>
+          ))}
+        </div>
+      </div>
 
       {/* User */}
       {user && (
