@@ -21,6 +21,7 @@ import { columns } from "@/lib/constants";
 import { isToday } from "@/lib/date";
 import type { TaskWithChecklist } from "@/lib/types";
 import type { Priority, Status } from "@/generated/prisma/browser";
+import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
 import Sidebar, { type View } from "@/components/layout/Sidebar";
 import Topbar from "@/components/layout/Topbar";
 import Column from "./Column";
@@ -36,6 +37,7 @@ const statusIds = columns.map((col) => col.id) as string[];
 const Board = ({ initialTasks }: BoardProps) => {
   const [tasks, setTasks] = useState(initialTasks);
   const [activeId, setActiveId] = useState<string | null>(null);
+  const [menuOpen, setMenuOpen] = useState(false);
   const [view, setView] = useState<View>("board");
   const [label, setLabel] = useState<string | null>(null);
   const [search, setSearch] = useState("");
@@ -88,6 +90,16 @@ const Board = ({ initialTasks }: BoardProps) => {
     if (task.label)
       labelCounts[task.label] = (labelCounts[task.label] ?? 0) + 1;
   });
+
+  const handleView = (value: View) => {
+    setView(value);
+    setMenuOpen(false);
+  };
+
+  const handleLabel = (value: string | null) => {
+    setLabel(value);
+    setMenuOpen(false);
+  };
 
   const activeTask = tasks.find((task) => task.id === activeId) ?? null;
 
@@ -212,10 +224,25 @@ const Board = ({ initialTasks }: BoardProps) => {
           label={label}
           counts={counts}
           labelCounts={labelCounts}
-          onView={setView}
-          onLabel={setLabel}
+          onView={handleView}
+          onLabel={handleLabel}
         />
       </aside>
+
+      {/* Sidebar on mobile */}
+      <Sheet open={menuOpen} onOpenChange={setMenuOpen}>
+        <SheetContent side="left" className="w-72 p-0">
+          <SheetTitle className="sr-only">Menu</SheetTitle>
+          <Sidebar
+            view={view}
+            label={label}
+            counts={counts}
+            labelCounts={labelCounts}
+            onView={handleView}
+            onLabel={handleLabel}
+          />
+        </SheetContent>
+      </Sheet>
 
       <main className="board_content min-w-0 flex-1 px-4 py-6 sm:px-6">
         <Topbar
@@ -223,6 +250,7 @@ const Board = ({ initialTasks }: BoardProps) => {
           priority={priority}
           onSearch={setSearch}
           onPriority={setPriority}
+          onMenu={() => setMenuOpen(true)}
         />
 
         <h1 className="my-4 text-xl font-bold">Your tasks</h1>

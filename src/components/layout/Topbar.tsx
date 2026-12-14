@@ -1,9 +1,10 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import { Search } from "lucide-react";
+import { Menu, Search } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { priorities } from "@/lib/constants";
+import { Button } from "@/components/ui/button";
 import type { Priority } from "@/generated/prisma/browser";
 import ThemeToggle from "./ThemeToggle";
 
@@ -12,9 +13,16 @@ type TopbarProps = {
   priority: Priority | null;
   onSearch: (value: string) => void;
   onPriority: (value: Priority | null) => void;
+  onMenu: () => void;
 };
 
-const Topbar = ({ search, priority, onSearch, onPriority }: TopbarProps) => {
+const Topbar = ({
+  search,
+  priority,
+  onSearch,
+  onPriority,
+  onMenu,
+}: TopbarProps) => {
   const inputRef = useRef<HTMLInputElement>(null);
 
   // "/" jumps to search, like github
@@ -36,6 +44,17 @@ const Topbar = ({ search, priority, onSearch, onPriority }: TopbarProps) => {
 
   return (
     <header className="topbar_inner flex flex-wrap items-center gap-3">
+      {/* Menu button on mobile */}
+      <Button
+        variant="outline"
+        size="icon"
+        onClick={onMenu}
+        aria-label="Open menu"
+        className="lg:hidden"
+      >
+        <Menu />
+      </Button>
+
       {/* Search */}
       <label className="relative min-w-0 flex-1 sm:max-w-sm">
         <span className="sr-only">Search tasks</span>
