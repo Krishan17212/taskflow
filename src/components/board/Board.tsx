@@ -16,15 +16,17 @@ import {
   type DragStartEvent,
 } from "@dnd-kit/core";
 import { arrayMove, sortableKeyboardCoordinates } from "@dnd-kit/sortable";
-import { moveTask } from "@/lib/actions";
+import { createTask, moveTask } from "@/lib/actions";
 import { columns } from "@/lib/constants";
 import { isToday } from "@/lib/date";
 import type { TaskWithChecklist } from "@/lib/types";
+import type { TaskInput } from "@/lib/validations";
 import type { Priority, Status } from "@/generated/prisma/browser";
 import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
 import Sidebar, { type View } from "@/components/layout/Sidebar";
 import Topbar from "@/components/layout/Topbar";
 import Column from "./Column";
+import NewTaskDialog from "./NewTaskDialog";
 import Stats from "./Stats";
 import { CardBody } from "./TaskCard";
 
@@ -37,6 +39,8 @@ const statusIds = columns.map((col) => col.id) as string[];
 const Board = ({ initialTasks }: BoardProps) => {
   const [tasks, setTasks] = useState(initialTasks);
   const [activeId, setActiveId] = useState<string | null>(null);
+  const [newOpen, setNewOpen] = useState(false);
+  const [newStatus, setNewStatus] = useState<Status>("TODO");
   const [menuOpen, setMenuOpen] = useState(false);
   const [view, setView] = useState<View>("board");
   const [label, setLabel] = useState<string | null>(null);
@@ -90,6 +94,23 @@ const Board = ({ initialTasks }: BoardProps) => {
     if (task.label)
       labelCounts[task.label] = (labelCounts[task.label] ?? 0) + 1;
   });
+
+  // Task actions
+  const handleCreate = async (input: TaskInput) => {
+    const res = await createTask(input);
+    if (!res.success) {
+      toast.error(res.message);
+      return false;
+    }
+    setTasks((prev) => [...prev, res.data]);
+    toast.success("Task created");
+    return true;
+  };
+
+  const openNew = (status: Status = "TODO") => {
+    setNewStatus(status);
+    setNewOpen(true);
+  };
 
   const handleView = (value: View) => {
     setView(value);
@@ -250,6 +271,7 @@ const Board = ({ initialTasks }: BoardProps) => {
           priority={priority}
           onSearch={setSearch}
           onPriority={setPriority}
+          onNew={() => openNew()}
           onMenu={() => setMenuOpen(true)}
         />
 
@@ -274,7 +296,7 @@ const Board = ({ initialTasks }: BoardProps) => {
                   {...column}
                   tasks={visible.filter((task) => task.status === column.id)}
                   onOpen={() => {}}
-                  onAdd={() => {}}
+                  onAdd={openNew}
                 />
               ))}
             </div>
@@ -285,6 +307,13 @@ const Board = ({ initialTasks }: BoardProps) => {
           </DndContext>
         </div>
       </main>
+
+      <NewTaskDialog
+        open={newOpen}
+        defaultStatus={newStatus}
+        onOpenChange={setNewOpen}
+        onCreate={handleCreate}
+      />
     </div>
   );
 };

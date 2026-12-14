@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import { Menu, Search } from "lucide-react";
+import { Menu, Plus, Search } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { priorities } from "@/lib/constants";
 import { Button } from "@/components/ui/button";
@@ -14,6 +14,7 @@ type TopbarProps = {
   priority: Priority | null;
   onSearch: (value: string) => void;
   onPriority: (value: Priority | null) => void;
+  onNew: () => void;
   onMenu: () => void;
 };
 
@@ -22,6 +23,7 @@ const Topbar = ({
   priority,
   onSearch,
   onPriority,
+  onNew,
   onMenu,
 }: TopbarProps) => {
   const inputRef = useRef<HTMLInputElement>(null);
@@ -95,6 +97,17 @@ const Topbar = ({
       </div>
 
       <div className="ml-auto flex items-center gap-2.5">
+        <Button onClick={onNew} className="hidden sm:inline-flex">
+          <Plus /> New task
+        </Button>
+        <Button
+          onClick={onNew}
+          size="icon"
+          aria-label="New task"
+          className="sm:hidden"
+        >
+          <Plus />
+        </Button>
         <ThemeToggle />
         <UserMenu />
       </div>
