@@ -20,8 +20,9 @@ import { moveTask } from "@/lib/actions";
 import { columns } from "@/lib/constants";
 import { isToday } from "@/lib/date";
 import type { TaskWithChecklist } from "@/lib/types";
-import type { Status } from "@/generated/prisma/browser";
+import type { Priority, Status } from "@/generated/prisma/browser";
 import Sidebar, { type View } from "@/components/layout/Sidebar";
+import Topbar from "@/components/layout/Topbar";
 import Column from "./Column";
 import Stats from "./Stats";
 import { CardBody } from "./TaskCard";
@@ -37,6 +38,8 @@ const Board = ({ initialTasks }: BoardProps) => {
   const [activeId, setActiveId] = useState<string | null>(null);
   const [view, setView] = useState<View>("board");
   const [label, setLabel] = useState<string | null>(null);
+  const [search, setSearch] = useState("");
+  const [priority, setPriority] = useState<Priority | null>(null);
 
   // Board before the drag started, to undo a failed or cancelled move
   const dragStart = useRef<TaskWithChecklist[]>([]);
@@ -58,14 +61,20 @@ const Board = ({ initialTasks }: BoardProps) => {
   );
 
   const visible = useMemo(() => {
+    const query = search.trim().toLowerCase();
     return tasks.filter((task) => {
+      if (priority && task.priority !== priority) return false;
       if (label && task.label !== label) return false;
       if (view === "today") return isToday(task.dueDate);
       if (view === "high") return task.priority === "HIGH";
       if (view === "completed") return task.status === "COMPLETED";
-      return true;
+      if (!query) return true;
+      return (
+        task.title.toLowerCase().includes(query) ||
+        task.description?.toLowerCase().includes(query)
+      );
     });
-  }, [tasks, view, label]);
+  }, [tasks, search, priority, label, view]);
 
   const counts = {
     board: tasks.length,
@@ -209,7 +218,14 @@ const Board = ({ initialTasks }: BoardProps) => {
       </aside>
 
       <main className="board_content min-w-0 flex-1 px-4 py-6 sm:px-6">
-        <h1 className="mb-4 text-xl font-bold">Your tasks</h1>
+        <Topbar
+          search={search}
+          priority={priority}
+          onSearch={setSearch}
+          onPriority={setPriority}
+        />
+
+        <h1 className="my-4 text-xl font-bold">Your tasks</h1>
 
         <div className="flex flex-col gap-6">
           <Stats tasks={tasks} />
