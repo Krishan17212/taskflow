@@ -1,9 +1,10 @@
 "use client";
 
-import { UserButton, useUser } from "@clerk/nextjs";
+import { useUser } from "@clerk/nextjs";
 import { CalendarClock, CheckCircle2, Flame, LayoutGrid } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { labels } from "@/lib/constants";
+import Avatar from "./Avatar";
 import Logo from "./Logo";
 
 export type View = "board" | "today" | "high" | "completed";
@@ -118,7 +119,7 @@ const Sidebar = ({
             rail && "p-1.5 2xl:p-3",
           )}
         >
-          <UserButton />
+          <Avatar />
           <div className={cn("min-w-0", rail && "hidden 2xl:block")}>
             <p className="truncate text-[13.5px] font-bold">
               {user.fullName || user.username || "You"}

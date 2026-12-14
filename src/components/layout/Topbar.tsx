@@ -7,6 +7,7 @@ import { priorities } from "@/lib/constants";
 import { Button } from "@/components/ui/button";
 import type { Priority } from "@/generated/prisma/browser";
 import ThemeToggle from "./ThemeToggle";
+import UserMenu from "./UserMenu";
 
 type TopbarProps = {
   search: string;
@@ -93,8 +94,9 @@ const Topbar = ({
         ))}
       </div>
 
-      <div className="ml-auto">
+      <div className="ml-auto flex items-center gap-2.5">
         <ThemeToggle />
+        <UserMenu />
       </div>
     </header>
   );
