@@ -16,7 +16,7 @@ import {
   type DragStartEvent,
 } from "@dnd-kit/core";
 import { arrayMove, sortableKeyboardCoordinates } from "@dnd-kit/sortable";
-import { createTask, moveTask } from "@/lib/actions";
+import { createTask, deleteTask, moveTask, updateTask } from "@/lib/actions";
 import { columns } from "@/lib/constants";
 import { isToday } from "@/lib/date";
 import type { TaskWithChecklist } from "@/lib/types";
@@ -29,6 +29,7 @@ import Column from "./Column";
 import NewTaskDialog from "./NewTaskDialog";
 import Stats from "./Stats";
 import { CardBody } from "./TaskCard";
+import TaskSheet from "./TaskSheet";
 
 type BoardProps = {
   initialTasks: TaskWithChecklist[];
@@ -39,6 +40,7 @@ const statusIds = columns.map((col) => col.id) as string[];
 const Board = ({ initialTasks }: BoardProps) => {
   const [tasks, setTasks] = useState(initialTasks);
   const [activeId, setActiveId] = useState<string | null>(null);
+  const [openId, setOpenId] = useState<string | null>(null);
   const [newOpen, setNewOpen] = useState(false);
   const [newStatus, setNewStatus] = useState<Status>("TODO");
   const [menuOpen, setMenuOpen] = useState(false);
@@ -107,6 +109,49 @@ const Board = ({ initialTasks }: BoardProps) => {
     return true;
   };
 
+  const handleUpdate = async (id: string, input: Partial<TaskInput>) => {
+    const old = tasks;
+    const task = tasks.find((item) => item.id === id);
+    if (!task) return;
+
+    const statusChanged = !!input.status && input.status !== task.status;
+    const updated = { ...task, ...input } as TaskWithChecklist;
+
+    // New status: move the card to the end of that column right away
+    if (statusChanged) {
+      updated.completedAt = input.status === "COMPLETED" ? new Date() : null;
+      setTasks((prev) => [...prev.filter((item) => item.id !== id), updated]);
+    } else {
+      setTasks((prev) => prev.map((item) => (item.id === id ? updated : item)));
+    }
+
+    const res = await updateTask(id, input);
+    if (!res.success) {
+      setTasks(old);
+      toast.error(res.message);
+      return;
+    }
+
+    setTasks((prev) => prev.map((item) => (item.id === id ? res.data : item)));
+    if (statusChanged) {
+      const name = columns.find((col) => col.id === input.status)?.name;
+      toast.success(`Moved to ${name}`);
+    }
+  };
+
+  const handleDelete = async (id: string) => {
+    const old = tasks;
+    setOpenId(null);
+    setTasks((prev) => prev.filter((task) => task.id !== id));
+    const res = await deleteTask(id);
+    if (!res.success) {
+      setTasks(old);
+      toast.error(res.message);
+      return;
+    }
+    toast.success("Task deleted");
+  };
+
   const openNew = (status: Status = "TODO") => {
     setNewStatus(status);
     setNewOpen(true);
@@ -122,6 +167,7 @@ const Board = ({ initialTasks }: BoardProps) => {
     setMenuOpen(false);
   };
 
+  const openTask = tasks.find((task) => task.id === openId) ?? null;
   const activeTask = tasks.find((task) => task.id === activeId) ?? null;
 
   const statusOf = (id: string, list: TaskWithChecklist[]) => {
@@ -295,7 +341,7 @@ const Board = ({ initialTasks }: BoardProps) => {
                   key={column.id}
                   {...column}
                   tasks={visible.filter((task) => task.status === column.id)}
-                  onOpen={() => {}}
+                  onOpen={setOpenId}
                   onAdd={openNew}
                 />
               ))}
@@ -307,6 +353,13 @@ const Board = ({ initialTasks }: BoardProps) => {
           </DndContext>
         </div>
       </main>
+
+      <TaskSheet
+        task={openTask}
+        onClose={() => setOpenId(null)}
+        onUpdate={handleUpdate}
+        onDelete={handleDelete}
+      />
 
       <NewTaskDialog
         open={newOpen}
