@@ -1,6 +1,8 @@
 "use client";
 
 import { useMemo, useRef, useState } from "react";
+import { useUser } from "@clerk/nextjs";
+import { motion } from "motion/react";
 import { toast } from "sonner";
 import {
   DndContext,
@@ -34,6 +36,7 @@ import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
 import Sidebar, { type View } from "@/components/layout/Sidebar";
 import Topbar from "@/components/layout/Topbar";
 import Column from "./Column";
+import EmptyBoard from "./EmptyBoard";
 import NewTaskDialog from "./NewTaskDialog";
 import Stats from "./Stats";
 import { CardBody } from "./TaskCard";
@@ -45,7 +48,15 @@ type BoardProps = {
 
 const statusIds = columns.map((col) => col.id) as string[];
 
+const greeting = () => {
+  const hour = new Date().getHours();
+  if (hour < 12) return "Good morning";
+  if (hour < 17) return "Good afternoon";
+  return "Good evening";
+};
+
 const Board = ({ initialTasks }: BoardProps) => {
+  const { user } = useUser();
   const [tasks, setTasks] = useState(initialTasks);
   const [activeId, setActiveId] = useState<string | null>(null);
   const [openId, setOpenId] = useState<string | null>(null);
@@ -163,11 +174,15 @@ const Board = ({ initialTasks }: BoardProps) => {
   // Checklist
   const updateChecklist = (
     taskId: string,
-    change: (list: TaskWithChecklist["checklist"]) => TaskWithChecklist["checklist"],
+    change: (
+      list: TaskWithChecklist["checklist"],
+    ) => TaskWithChecklist["checklist"],
   ) => {
     setTasks((prev) =>
       prev.map((task) =>
-        task.id === taskId ? { ...task, checklist: change(task.checklist) } : task,
+        task.id === taskId
+          ? { ...task, checklist: change(task.checklist) }
+          : task,
       ),
     );
   };
@@ -202,7 +217,9 @@ const Board = ({ initialTasks }: BoardProps) => {
 
   const handleDeleteItem = async (taskId: string, itemId: string) => {
     const old = tasks;
-    updateChecklist(taskId, (list) => list.filter((item) => item.id !== itemId));
+    updateChecklist(taskId, (list) =>
+      list.filter((item) => item.id !== itemId),
+    );
     const res = await deleteChecklistItem(itemId);
     if (!res.success) {
       setTasks(old);
@@ -379,37 +396,57 @@ const Board = ({ initialTasks }: BoardProps) => {
           onMenu={() => setMenuOpen(true)}
         />
 
-        <h1 className="my-4 text-xl font-bold">Your tasks</h1>
+        {/* Greeting */}
+        <motion.div
+          initial={{ opacity: 0, y: 10 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.35 }}
+          className="my-4"
+        >
+          <h1 className="text-2xl font-extrabold tracking-tight sm:text-[28px]">
+            {greeting()}
+            {user?.firstName ? `, ${user.firstName}` : ""}
+          </h1>
+          <p className="mt-1 text-[14px] text-muted-foreground">
+            {counts.today > 0
+              ? `You have ${counts.today} ${counts.today === 1 ? "task" : "tasks"} due today.`
+              : "Nothing due today. Nice."}
+          </p>
+        </motion.div>
 
-        <div className="flex flex-col gap-6">
-          <Stats tasks={tasks} />
+        {tasks.length === 0 ? (
+          <EmptyBoard onNew={() => openNew()} />
+        ) : (
+          <div className="flex flex-col gap-6">
+            <Stats tasks={tasks} />
 
-          {/* Columns */}
-          <DndContext
-            sensors={sensors}
-            collisionDetection={closestCorners}
-            onDragStart={handleDragStart}
-            onDragOver={handleDragOver}
-            onDragEnd={handleDragEnd}
-            onDragCancel={handleDragCancel}
-          >
-            <div className="flex snap-x gap-5 overflow-x-auto pb-4">
-              {columns.map((column) => (
-                <Column
-                  key={column.id}
-                  {...column}
-                  tasks={visible.filter((task) => task.status === column.id)}
-                  onOpen={setOpenId}
-                  onAdd={openNew}
-                />
-              ))}
-            </div>
+            {/* Columns */}
+            <DndContext
+              sensors={sensors}
+              collisionDetection={closestCorners}
+              onDragStart={handleDragStart}
+              onDragOver={handleDragOver}
+              onDragEnd={handleDragEnd}
+              onDragCancel={handleDragCancel}
+            >
+              <div className="flex snap-x gap-5 overflow-x-auto pb-4">
+                {columns.map((column) => (
+                  <Column
+                    key={column.id}
+                    {...column}
+                    tasks={visible.filter((task) => task.status === column.id)}
+                    onOpen={setOpenId}
+                    onAdd={openNew}
+                  />
+                ))}
+              </div>
 
-            <DragOverlay dropAnimation={{ duration: 200 }}>
-              {activeTask && <CardBody task={activeTask} overlay />}
-            </DragOverlay>
-          </DndContext>
-        </div>
+              <DragOverlay dropAnimation={{ duration: 200 }}>
+                {activeTask && <CardBody task={activeTask} overlay />}
+              </DragOverlay>
+            </DndContext>
+          </div>
+        )}
       </main>
 
       <TaskSheet
