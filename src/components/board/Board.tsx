@@ -16,7 +16,15 @@ import {
   type DragStartEvent,
 } from "@dnd-kit/core";
 import { arrayMove, sortableKeyboardCoordinates } from "@dnd-kit/sortable";
-import { createTask, deleteTask, moveTask, updateTask } from "@/lib/actions";
+import {
+  addChecklistItem,
+  createTask,
+  deleteChecklistItem,
+  deleteTask,
+  moveTask,
+  toggleChecklistItem,
+  updateTask,
+} from "@/lib/actions";
 import { columns } from "@/lib/constants";
 import { isToday } from "@/lib/date";
 import type { TaskWithChecklist } from "@/lib/types";
@@ -150,6 +158,56 @@ const Board = ({ initialTasks }: BoardProps) => {
       return;
     }
     toast.success("Task deleted");
+  };
+
+  // Checklist
+  const updateChecklist = (
+    taskId: string,
+    change: (list: TaskWithChecklist["checklist"]) => TaskWithChecklist["checklist"],
+  ) => {
+    setTasks((prev) =>
+      prev.map((task) =>
+        task.id === taskId ? { ...task, checklist: change(task.checklist) } : task,
+      ),
+    );
+  };
+
+  const handleAddItem = async (taskId: string, text: string) => {
+    const res = await addChecklistItem(taskId, text);
+    if (!res.success) {
+      toast.error(res.message);
+      return;
+    }
+    updateChecklist(taskId, (list) => [...list, res.data]);
+  };
+
+  const handleToggleItem = async (
+    taskId: string,
+    itemId: string,
+    done: boolean,
+  ) => {
+    updateChecklist(taskId, (list) =>
+      list.map((item) => (item.id === itemId ? { ...item, done } : item)),
+    );
+    const res = await toggleChecklistItem(itemId, done);
+    if (!res.success) {
+      updateChecklist(taskId, (list) =>
+        list.map((item) =>
+          item.id === itemId ? { ...item, done: !done } : item,
+        ),
+      );
+      toast.error(res.message);
+    }
+  };
+
+  const handleDeleteItem = async (taskId: string, itemId: string) => {
+    const old = tasks;
+    updateChecklist(taskId, (list) => list.filter((item) => item.id !== itemId));
+    const res = await deleteChecklistItem(itemId);
+    if (!res.success) {
+      setTasks(old);
+      toast.error(res.message);
+    }
   };
 
   const openNew = (status: Status = "TODO") => {
@@ -359,6 +417,9 @@ const Board = ({ initialTasks }: BoardProps) => {
         onClose={() => setOpenId(null)}
         onUpdate={handleUpdate}
         onDelete={handleDelete}
+        onAddItem={handleAddItem}
+        onToggleItem={handleToggleItem}
+        onDeleteItem={handleDeleteItem}
       />
 
       <NewTaskDialog

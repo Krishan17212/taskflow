@@ -1,7 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import { CheckCircle2, Trash2 } from "lucide-react";
+import { AnimatePresence, motion } from "motion/react";
+import { CheckCircle2, Plus, Trash2, X } from "lucide-react";
 import {
   Sheet,
   SheetContent,
@@ -10,6 +11,7 @@ import {
   SheetTitle,
 } from "@/components/ui/sheet";
 import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
@@ -23,17 +25,29 @@ type TaskSheetProps = {
   onClose: () => void;
   onUpdate: (id: string, input: Partial<TaskInput>) => void;
   onDelete: (id: string) => void;
+  onAddItem: (taskId: string, text: string) => void;
+  onToggleItem: (taskId: string, itemId: string, done: boolean) => void;
+  onDeleteItem: (taskId: string, itemId: string) => void;
 };
 
 type DetailsProps = Omit<TaskSheetProps, "task" | "onClose"> & {
   task: TaskWithChecklist;
 };
 
-const Details = ({ task, onUpdate, onDelete }: DetailsProps) => {
+const Details = ({
+  task,
+  onUpdate,
+  onDelete,
+  onAddItem,
+  onToggleItem,
+  onDeleteItem,
+}: DetailsProps) => {
   const [title, setTitle] = useState(task.title);
   const [description, setDescription] = useState(task.description ?? "");
+  const [newItem, setNewItem] = useState("");
 
   const done = task.status === "COMPLETED";
+  const doneItems = task.checklist.filter((item) => item.done).length;
 
   const saveTitle = () => {
     const value = title.trim();
@@ -48,6 +62,13 @@ const Details = ({ task, onUpdate, onDelete }: DetailsProps) => {
     if (description !== (task.description ?? "")) {
       onUpdate(task.id, { description: description || null });
     }
+  };
+
+  const handleAddItem = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!newItem.trim()) return;
+    onAddItem(task.id, newItem.trim());
+    setNewItem("");
   };
 
   return (
@@ -122,6 +143,80 @@ const Details = ({ task, onUpdate, onDelete }: DetailsProps) => {
             maxLength={2000}
             rows={4}
           />
+        </div>
+
+        {/* Checklist */}
+        <div className="mt-6">
+          <div className="mb-2.5 flex items-center justify-between">
+            <p className="text-sm font-semibold">Checklist</p>
+            {task.checklist.length > 0 && (
+              <span className="text-[12.5px] text-muted-foreground tabular-nums">
+                {doneItems}/{task.checklist.length}
+              </span>
+            )}
+          </div>
+
+          <ul className="flex flex-col gap-1">
+            <AnimatePresence initial={false}>
+              {task.checklist.map((item) => (
+                <motion.li
+                  key={item.id}
+                  layout
+                  initial={{ opacity: 0, height: 0 }}
+                  animate={{ opacity: 1, height: "auto" }}
+                  exit={{ opacity: 0, height: 0 }}
+                  className="group flex items-center gap-3 rounded-xl px-2 py-1.5"
+                >
+                  <Checkbox
+                    id={item.id}
+                    checked={item.done}
+                    onCheckedChange={(checked) =>
+                      onToggleItem(task.id, item.id, checked === true)
+                    }
+                  />
+                  <label
+                    htmlFor={item.id}
+                    className={
+                      item.done
+                        ? "flex-1 text-sm text-muted-foreground line-through"
+                        : "flex-1 text-sm"
+                    }
+                  >
+                    {item.text}
+                  </label>
+                  <button
+                    onClick={() => onDeleteItem(task.id, item.id)}
+                    aria-label={`Remove ${item.text}`}
+                    className="text-muted-foreground opacity-100 transition hover:text-destructive sm:opacity-0 sm:group-hover:opacity-100 sm:focus-visible:opacity-100"
+                  >
+                    <X className="size-4" />
+                  </button>
+                </motion.li>
+              ))}
+            </AnimatePresence>
+          </ul>
+
+          <form onSubmit={handleAddItem} className="mt-2 flex gap-2">
+            <Label htmlFor="sheet-item" className="sr-only">
+              New checklist item
+            </Label>
+            <Input
+              id="sheet-item"
+              value={newItem}
+              onChange={(e) => setNewItem(e.target.value)}
+              placeholder="Add an item"
+              maxLength={200}
+            />
+            <Button
+              type="submit"
+              variant="outline"
+              size="icon"
+              aria-label="Add item"
+              className="size-10"
+            >
+              <Plus />
+            </Button>
+          </form>
         </div>
       </div>
 
