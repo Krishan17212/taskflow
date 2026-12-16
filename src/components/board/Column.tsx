@@ -30,7 +30,11 @@ const Column = ({ id, name, color, tasks, onOpen, onAdd }: ColumnProps) => {
     >
       {/* Header */}
       <div className="mb-3 flex items-center gap-2 px-1.5">
-        <span className="size-2.5 rounded-full" style={{ background: color }} />
+        <span
+          className="size-2.5 rounded-full"
+          style={{ background: color }}
+          aria-hidden
+        />
         <h2 className="text-[13.5px] font-bold">{name}</h2>
         <span className="rounded-full px-2 py-0.5 text-[11.5px] font-bold text-muted-foreground neu-inset">
           {tasks.length}
@@ -40,7 +44,7 @@ const Column = ({ id, name, color, tasks, onOpen, onAdd }: ColumnProps) => {
           aria-label={`Add task to ${name}`}
           className="ml-auto grid size-7 place-items-center rounded-lg text-muted-foreground transition hover:text-primary hover:neu-sm"
         >
-          <Plus className="size-4" />
+          <Plus className="size-4" aria-hidden />
         </button>
       </div>
 

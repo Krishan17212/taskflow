@@ -451,7 +451,10 @@ const Board = ({ initialTasks }: BoardProps) => {
             {greeting()}
             {user?.firstName ? `, ${user.firstName}` : ""}
           </h1>
-          <p className="mt-1 text-[14px] text-muted-foreground">
+          <p
+            aria-live="polite"
+            className="mt-1 text-[14px] text-muted-foreground"
+          >
             {counts.today > 0
               ? `You have ${counts.today} ${counts.today === 1 ? "task" : "tasks"} due today.`
               : "Nothing due today. Nice."}

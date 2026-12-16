@@ -108,6 +108,7 @@ const Sidebar = ({
               <span
                 className="size-2.5 shrink-0 rounded-full"
                 style={{ background: item.color }}
+                aria-hidden
               />
               <span className={text}>{item.name}</span>
               <span className={cn("ml-auto text-[12px] tabular-nums", text)}>
