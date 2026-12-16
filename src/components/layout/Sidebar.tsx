@@ -1,13 +1,19 @@
 "use client";
 
 import { useUser } from "@clerk/nextjs";
-import { CalendarClock, CheckCircle2, Flame, LayoutGrid } from "lucide-react";
+import {
+  AlarmClock,
+  CalendarClock,
+  CheckCircle2,
+  Flame,
+  LayoutGrid,
+} from "lucide-react";
 import { cn } from "@/lib/utils";
 import { labels } from "@/lib/constants";
 import Avatar from "./Avatar";
 import Logo from "./Logo";
 
-export type View = "board" | "today" | "high" | "completed";
+export type View = "board" | "today" | "overdue" | "high" | "completed";
 
 type SidebarProps = {
   view: View;
@@ -22,6 +28,7 @@ type SidebarProps = {
 const navLinks: { id: View; name: string; icon: typeof LayoutGrid }[] = [
   { id: "board", name: "Board", icon: LayoutGrid },
   { id: "today", name: "Due today", icon: CalendarClock },
+  { id: "overdue", name: "Overdue", icon: AlarmClock },
   { id: "high", name: "High priority", icon: Flame },
   { id: "completed", name: "Completed", icon: CheckCircle2 },
 ];

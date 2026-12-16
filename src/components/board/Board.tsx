@@ -28,7 +28,7 @@ import {
   updateTask,
 } from "@/lib/actions";
 import { columns } from "@/lib/constants";
-import { isToday } from "@/lib/date";
+import { isOverdue, isToday } from "@/lib/date";
 import type { TaskWithChecklist } from "@/lib/types";
 import type { TaskInput } from "@/lib/validations";
 import type { Priority, Status } from "@/generated/prisma/browser";
@@ -93,6 +93,9 @@ const Board = ({ initialTasks }: BoardProps) => {
       if (priority && task.priority !== priority) return false;
       if (label && task.label !== label) return false;
       if (view === "today") return isToday(task.dueDate);
+      if (view === "overdue") {
+        return task.status !== "COMPLETED" && isOverdue(task.dueDate);
+      }
       if (view === "high") return task.priority === "HIGH";
       if (view === "completed") return task.status === "COMPLETED";
       if (!query) return true;
@@ -106,6 +109,9 @@ const Board = ({ initialTasks }: BoardProps) => {
   const counts = {
     board: tasks.length,
     today: tasks.filter((task) => isToday(task.dueDate)).length,
+    overdue: tasks.filter(
+      (task) => task.status !== "COMPLETED" && isOverdue(task.dueDate),
+    ).length,
     high: tasks.filter((task) => task.priority === "HIGH").length,
     completed: tasks.filter((task) => task.status === "COMPLETED").length,
   };
