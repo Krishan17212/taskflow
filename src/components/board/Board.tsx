@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useUser } from "@clerk/nextjs";
 import { motion } from "motion/react";
 import { toast } from "sonner";
@@ -237,6 +237,24 @@ const Board = ({ initialTasks }: BoardProps) => {
     setNewStatus(status);
     setNewOpen(true);
   };
+
+  // "n" opens the new task dialog
+  useEffect(() => {
+    const handleKey = (e: KeyboardEvent) => {
+      const target = e.target as HTMLElement;
+      const typing =
+        target.tagName === "INPUT" ||
+        target.tagName === "TEXTAREA" ||
+        target.isContentEditable;
+      if (e.key !== "n" || typing || e.metaKey || e.ctrlKey || e.altKey) return;
+      if (document.querySelector('[role="dialog"]')) return;
+      e.preventDefault();
+      setNewStatus("TODO");
+      setNewOpen(true);
+    };
+    window.addEventListener("keydown", handleKey);
+    return () => window.removeEventListener("keydown", handleKey);
+  }, []);
 
   const handleView = (value: View) => {
     setView(value);
