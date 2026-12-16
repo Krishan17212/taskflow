@@ -164,17 +164,37 @@ const Board = ({ initialTasks }: BoardProps) => {
     }
   };
 
-  const handleDelete = async (id: string) => {
-    const old = tasks;
+  const handleDelete = (id: string) => {
+    const task = tasks.find((item) => item.id === id);
+    if (!task) return;
     setOpenId(null);
-    setTasks((prev) => prev.filter((task) => task.id !== id));
-    const res = await deleteTask(id);
-    if (!res.success) {
-      setTasks(old);
-      toast.error(res.message);
-      return;
-    }
-    toast.success("Task deleted");
+    setTasks((prev) => prev.filter((item) => item.id !== id));
+
+    // The real delete waits until the undo toast is gone
+    let undone = false;
+    let sent = false;
+    const sendDelete = async () => {
+      if (undone || sent) return;
+      sent = true;
+      const res = await deleteTask(id);
+      if (!res.success) {
+        setTasks((prev) => [...prev, task]);
+        toast.error(res.message);
+      }
+    };
+
+    toast("Task deleted", {
+      duration: 5000,
+      action: {
+        label: "Undo",
+        onClick: () => {
+          undone = true;
+          setTasks((prev) => [...prev, task]);
+        },
+      },
+      onDismiss: sendDelete,
+      onAutoClose: sendDelete,
+    });
   };
 
   // Checklist
