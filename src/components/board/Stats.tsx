@@ -1,20 +1,11 @@
 "use client";
 
 import { motion } from "motion/react";
-import { isToday, startOfWeek } from "@/lib/date";
+import { getStats } from "@/lib/stats";
 import type { TaskWithChecklist } from "@/lib/types";
 
 const Stats = ({ tasks }: { tasks: TaskWithChecklist[] }) => {
-  const total = tasks.length;
-  const completed = tasks.filter((task) => task.status === "COMPLETED");
-  const dueToday = tasks.filter(
-    (task) => task.status !== "COMPLETED" && isToday(task.dueDate),
-  ).length;
-  const weekStart = startOfWeek();
-  const thisWeek = completed.filter(
-    (task) => task.completedAt && new Date(task.completedAt) >= weekStart,
-  ).length;
-  const percent = total ? Math.round((completed.length / total) * 100) : 0;
+  const { total, completed, dueToday, thisWeek, percent } = getStats(tasks);
 
   const radius = 26;
   const circle = 2 * Math.PI * radius;
@@ -60,7 +51,7 @@ const Stats = ({ tasks }: { tasks: TaskWithChecklist[] }) => {
         <div>
           <p className="text-[15px] font-bold">Overall progress</p>
           <p className="text-[12.5px] text-muted-foreground">
-            {completed.length} of {total} completed
+            {completed} of {total} completed
           </p>
         </div>
       </div>
