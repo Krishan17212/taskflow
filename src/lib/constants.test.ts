@@ -1,0 +1,33 @@
+import { describe, expect, it } from "vitest";
+import { columns, labelColor, labels } from "./constants";
+
+describe("labelColor", () => {
+  it("gives the color of a known label", () => {
+    expect(labelColor("Bug")).toBe("#ef4444");
+    expect(labelColor("Design")).toBe("#ec4899");
+  });
+
+  it("falls back to the muted color", () => {
+    expect(labelColor("Nope")).toBe("var(--muted-foreground)");
+    expect(labelColor(null)).toBe("var(--muted-foreground)");
+    expect(labelColor(undefined)).toBe("var(--muted-foreground)");
+  });
+});
+
+describe("labels", () => {
+  it("has no duplicate names", () => {
+    const names = labels.map((item) => item.name);
+    expect(new Set(names).size).toBe(names.length);
+  });
+});
+
+describe("columns", () => {
+  it("keeps the board order", () => {
+    expect(columns.map((column) => column.id)).toEqual([
+      "TODO",
+      "IN_PROGRESS",
+      "PENDING",
+      "COMPLETED",
+    ]);
+  });
+});
