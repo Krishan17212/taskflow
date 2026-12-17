@@ -20,8 +20,15 @@ const Stats = ({ tasks }: { tasks: TaskWithChecklist[] }) => {
     <div className="stats_row grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
       {/* Progress */}
       <div className="col-span-2 flex items-center gap-4 rounded-[22px] p-4 neu lg:col-span-1">
-        <div className="relative size-16 shrink-0">
-          <svg viewBox="0 0 64 64" className="size-16 -rotate-90">
+        <div
+          role="progressbar"
+          aria-label="Overall progress"
+          aria-valuemin={0}
+          aria-valuemax={100}
+          aria-valuenow={percent}
+          className="relative size-16 shrink-0"
+        >
+          <svg viewBox="0 0 64 64" className="size-16 -rotate-90" aria-hidden>
             <circle
               cx="32"
               cy="32"
