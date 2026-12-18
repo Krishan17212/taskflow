@@ -79,7 +79,11 @@ const Topbar = ({
       </label>
 
       {/* Priority filter */}
-      <div className="flex items-center gap-2">
+      <div
+        role="group"
+        aria-label="Filter by priority"
+        className="flex items-center gap-2"
+      >
         {priorities.map((item) => (
           <button
             key={item.id}
