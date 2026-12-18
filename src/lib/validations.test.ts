@@ -56,6 +56,15 @@ describe("moveSchema", () => {
       false,
     );
   });
+
+  it("rejects an empty id and an unknown status", () => {
+    expect(
+      moveSchema.safeParse({ id: "", status: "TODO", position: 1 }).success,
+    ).toBe(false);
+    expect(
+      moveSchema.safeParse({ id: "t1", status: "DONE", position: 1 }).success,
+    ).toBe(false);
+  });
 });
 
 describe("checklistSchema", () => {
@@ -67,5 +76,18 @@ describe("checklistSchema", () => {
   it("accepts a normal item", () => {
     const res = checklistSchema.safeParse({ taskId: "t1", text: "Call mom" });
     expect(res.success).toBe(true);
+  });
+
+  it("trims the text", () => {
+    const res = checklistSchema.parse({ taskId: "t1", text: "  Call mom  " });
+    expect(res.text).toBe("Call mom");
+  });
+
+  it("rejects text over 200 characters", () => {
+    const res = checklistSchema.safeParse({
+      taskId: "t1",
+      text: "a".repeat(201),
+    });
+    expect(res.success).toBe(false);
   });
 });
