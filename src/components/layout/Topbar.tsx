@@ -69,6 +69,12 @@ const Topbar = ({
           ref={inputRef}
           value={search}
           onChange={(e) => onSearch(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key === "Escape") {
+              onSearch("");
+              e.currentTarget.blur();
+            }
+          }}
           placeholder="Search tasks"
           size={1}
           className="h-10 w-full rounded-xl bg-background pr-10 pl-10 text-[14px] outline-none neu-inset placeholder:text-muted-foreground focus-visible:ring-2 focus-visible:ring-ring"
