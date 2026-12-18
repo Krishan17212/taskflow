@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { columns, labelColor, labels } from "./constants";
+import { columns, labelColor, labels, priorities } from "./constants";
 
 describe("labelColor", () => {
   it("gives the color of a known label", () => {
@@ -28,6 +28,16 @@ describe("columns", () => {
       "IN_PROGRESS",
       "PENDING",
       "COMPLETED",
+    ]);
+  });
+});
+
+describe("priorities", () => {
+  it("lists high first", () => {
+    expect(priorities.map((item) => item.id)).toEqual([
+      "HIGH",
+      "MEDIUM",
+      "LOW",
     ]);
   });
 });
