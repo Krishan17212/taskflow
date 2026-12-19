@@ -38,6 +38,10 @@ const Column = ({ id, name, color, tasks, onOpen, onAdd }: ColumnProps) => {
         <h2 className="text-[13.5px] font-bold">{name}</h2>
         <span className="rounded-full px-2 py-0.5 text-[11.5px] font-bold text-muted-foreground neu-inset">
           {tasks.length}
+          <span className="sr-only">
+            {" "}
+            {tasks.length === 1 ? "task" : "tasks"}
+          </span>
         </span>
         <button
           onClick={() => onAdd(id)}
