@@ -38,6 +38,34 @@ describe("taskSchema", () => {
   });
 });
 
+describe("taskSchema optional fields", () => {
+  it("rejects a description over 2000 characters", () => {
+    const result = taskSchema.safeParse({
+      title: "Task",
+      description: "a".repeat(2001),
+    });
+    expect(result.success).toBe(false);
+  });
+
+  it("rejects a label over 30 characters", () => {
+    const result = taskSchema.safeParse({
+      title: "Task",
+      label: "a".repeat(31),
+    });
+    expect(result.success).toBe(false);
+  });
+
+  it("accepts null for the optional fields", () => {
+    const result = taskSchema.safeParse({
+      title: "Task",
+      description: null,
+      label: null,
+      dueDate: null,
+    });
+    expect(result.success).toBe(true);
+  });
+});
+
 describe("updateTaskSchema", () => {
   it("accepts a single field", () => {
     expect(updateTaskSchema.safeParse({ priority: "HIGH" }).success).toBe(true);
