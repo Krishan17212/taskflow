@@ -39,6 +39,8 @@ The sign in / sign up urls and redirects are already set in `.env.example`.
 - `npm run dev` start the dev server
 - `npm run build` production build
 - `npm run lint` eslint
+- `npm run typecheck` tsc without emitting
+- `npm test` vitest
 - `npm run db:migrate` create and apply a migration (local)
 - `npm run db:deploy` apply migrations (production)
 - `npm run db:studio` open Prisma Studio
