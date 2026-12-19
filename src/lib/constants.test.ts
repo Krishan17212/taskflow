@@ -21,6 +21,14 @@ describe("labels", () => {
   });
 });
 
+describe("label colors", () => {
+  it("are all hex colors", () => {
+    labels.forEach((item) => {
+      expect(item.color).toMatch(/^#[0-9a-f]{6}$/);
+    });
+  });
+});
+
 describe("columns", () => {
   it("keeps the board order", () => {
     expect(columns.map((column) => column.id)).toEqual([
