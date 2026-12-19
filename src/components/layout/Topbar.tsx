@@ -76,6 +76,7 @@ const Topbar = ({
             }
           }}
           placeholder="Search tasks"
+          aria-keyshortcuts="/"
           size={1}
           className="h-10 w-full rounded-xl bg-background pr-10 pl-10 text-[14px] outline-none neu-inset placeholder:text-muted-foreground focus-visible:ring-2 focus-visible:ring-ring"
         />
