@@ -84,4 +84,9 @@ describe("startOfWeek", () => {
     expect(toInputDate(start)).toBe("2026-12-14");
     expect(start.getHours()).toBe(0);
   });
+
+  it("stays on the same monday on a sunday", () => {
+    vi.setSystemTime(new Date(2026, 11, 20, 18, 0, 0));
+    expect(toInputDate(startOfWeek())).toBe("2026-12-14");
+  });
 });
