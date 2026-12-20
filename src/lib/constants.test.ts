@@ -40,6 +40,14 @@ describe("columns", () => {
   });
 });
 
+describe("column colors", () => {
+  it("are all css variables", () => {
+    columns.forEach((column) => {
+      expect(column.color).toMatch(/^var\(--col-[a-z]+\)$/);
+    });
+  });
+});
+
 describe("priorities", () => {
   it("lists high first", () => {
     expect(priorities.map((item) => item.id)).toEqual([
