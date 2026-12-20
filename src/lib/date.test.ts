@@ -54,6 +54,11 @@ describe("formatDue", () => {
     expect(formatDue(new Date(2026, 11, 17))).toBe("Tomorrow");
   });
 
+  it("says Tomorrow across the new year", () => {
+    vi.setSystemTime(new Date(2026, 11, 31, 12, 0, 0));
+    expect(formatDue(new Date(2027, 0, 1))).toBe("Tomorrow");
+  });
+
   it("uses a short date for other days", () => {
     expect(formatDue(new Date(2026, 11, 25))).toBe("Dec 25");
   });
