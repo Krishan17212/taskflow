@@ -91,7 +91,7 @@ const Sidebar = ({
         >
           Labels
         </p>
-        <div className="flex flex-col gap-0.5">
+        <div className="flex flex-col gap-0.5" role="group" aria-label="Labels">
           {labels.map((item) => (
             <button
               key={item.name}
