@@ -37,6 +37,10 @@ describe("isOverdue", () => {
     expect(isOverdue(new Date(2026, 11, 10))).toBe(true);
   });
 
+  it("is true for late last night", () => {
+    expect(isOverdue(new Date(2026, 11, 15, 23, 59))).toBe(true);
+  });
+
   it("is false for today, the future and no date", () => {
     expect(isOverdue(new Date(2026, 11, 16, 8))).toBe(false);
     expect(isOverdue(new Date(2026, 11, 20))).toBe(false);
